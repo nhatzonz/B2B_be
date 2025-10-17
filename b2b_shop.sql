@@ -24,6 +24,20 @@ CREATE TABLE users (
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+-- Tạo bảng OTP cho xác thực email
+CREATE TABLE otps (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  email VARCHAR(255) NOT NULL,
+  code VARCHAR(6) NOT NULL,
+  type ENUM('registration', 'password_reset', 'email_change') DEFAULT 'registration',
+  is_used BOOLEAN DEFAULT FALSE,
+  expires_at DATETIME NOT NULL,
+  metadata JSON ,
+  attempts INT DEFAULT 0,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
 -- ========== SHOPS ==========
 CREATE TABLE shops (
   id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,

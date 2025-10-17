@@ -1,44 +1,32 @@
 const express = require('express');
-const passport = require('passport');
 const { 
-  register, 
+  sendOTP,
+  verifyOTP,
+  completeRegistration,
+  resendOTP,
   login, 
   getProfile, 
   updateProfile,
-  googleCallback,
-  facebookCallback 
+  getOTPForTesting
 } = require('../controllers/userController');
 const { auth } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Đăng ký và đăng nhập
-router.post('/register', register);
+// OTP Registration Flow (3 bước)
+router.post('/send-otp', sendOTP);                    // Bước 1: Gửi OTP
+router.post('/verify-otp', verifyOTP);               // Bước 2: Xác thực OTP
+router.post('/resend-otp', resendOTP);               // Gửi lại OTP
+router.post('/complete-registration', completeRegistration); // Bước 3: Hoàn tất đăng ký
+
+// Đăng nhập
 router.post('/login', login);
 
-// OAuth routes
-router.get('/auth/google', passport.authenticate('google', { 
-  scope: ['profile', 'email'] 
-}));
-
-router.get('/auth/google/callback', 
-  passport.authenticate('google', { session: false }),
-  googleCallback
-);
-
-router.get('/auth/facebook', passport.authenticate('facebook', { 
-  scope: ['email'] 
-}));
-
-router.get('/auth/facebook/callback',
-  passport.authenticate('facebook', { session: false }),
-  facebookCallback
-);
+// Debug endpoint (chỉ dùng cho development)
+router.get('/debug/otp/:email', getOTPForTesting);
 
 // Protected routes
 router.get('/profile', auth, getProfile);
 router.put('/profile', auth, updateProfile);
 
 module.exports = router;
-
-

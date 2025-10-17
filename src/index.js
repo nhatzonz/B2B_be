@@ -5,7 +5,6 @@ const path = require('path');
 require('dotenv').config();
 
 const { sequelize } = require('./models');
-const passport = require('./config/passport');
 const userRoutes = require('./routes/userRoutes');
 const app = express();
 
@@ -14,8 +13,6 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan('dev'));
 
-// Passport middleware
-app.use(passport.initialize());
 
 // Static
 const publicDir = path.join(__dirname, '..', 'public');

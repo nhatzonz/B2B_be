@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
-const { User } = require('../models');
+const { User, Otp } = require('../models');
 const jwt = require('jsonwebtoken');
+const { generateOTP, sendRegistrationOTP, sendRegistrationSuccessEmail } = require('./emailService');
 
 // Helper function để tạo JWT token
 function generateToken(user) {
@@ -24,10 +25,8 @@ function normalizeName(name) {
     .replace(/Đ/g, 'D');
 }
 
-// Đăng ký user với email và password
-async function registerUser(userData) {
-  const { email, password, full_name, phone, role = 'customer' } = userData;
-  
+// Bước 1: Gửi OTP cho đăng ký
+async function sendRegistrationOTPCode(email, password) {
   if (!email || !password) {
     const error = new Error('Email và password là bắt buộc');
     error.status = 400;
@@ -42,19 +41,227 @@ async function registerUser(userData) {
     throw error;
   }
 
-  // Hash password
-  const password_hash = await bcrypt.hash(password, 10);
-  
+  // Xóa OTP cũ nếu có
+  await Otp.destroy({ 
+    where: { 
+      email, 
+      type: 'registration',
+      is_used: false 
+    } 
+  });
+
+  // Tạo OTP mới
+  const otpCode = generateOTP();
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 phút
+
+  // Lưu OTP với password hash trong metadata
+  await Otp.create({
+    email,
+    code: otpCode,
+    type: 'registration',
+    expires_at: expiresAt,
+    metadata: JSON.stringify({ 
+      password_hash: await bcrypt.hash(password, 10),
+      step: 'otp_verification'
+    })
+  });
+
+  // Gửi email OTP
+  await sendRegistrationOTP(email, otpCode);
+
+  return {
+    message: 'Mã xác thực đã được gửi đến email của bạn',
+    email,
+    expires_in: 600 // 10 phút
+  };
+}
+
+// Gửi lại OTP
+async function resendRegistrationOTP(email) {
+  if (!email) {
+    const error = new Error('Email là bắt buộc');
+    error.status = 400;
+    throw error;
+  }
+
+  // Tìm OTP record hiện tại
+  const existingOtp = await Otp.findOne({
+    where: {
+      email,
+      type: 'registration',
+      is_used: false
+    },
+    order: [['created_at', 'DESC']]
+  });
+
+  if (!existingOtp) {
+    const error = new Error('Không tìm thấy yêu cầu OTP. Vui lòng bắt đầu lại quá trình đăng ký');
+    error.status = 404;
+    throw error;
+  }
+
+  // Kiểm tra thời gian hết hạn
+  if (new Date() > existingOtp.expires_at) {
+    const error = new Error('OTP đã hết hạn. Vui lòng bắt đầu lại quá trình đăng ký');
+    error.status = 400;
+    throw error;
+  }
+
+  // Tạo OTP mới
+  const otpCode = generateOTP();
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+  // Cập nhật OTP record
+  await existingOtp.update({
+    code: otpCode,
+    expires_at: expiresAt,
+    attempts: 0
+  });
+
+  // Gửi email OTP mới
+  await sendRegistrationOTP(email, otpCode);
+
+  return {
+    message: 'Mã xác thực mới đã được gửi đến email của bạn',
+    email,
+    expires_in: 600
+  };
+}
+
+// Bước 2: Xác thực OTP
+async function verifyOTPCode(email, otp_code) {
+  if (!email || !otp_code) {
+    const error = new Error('Email và mã OTP là bắt buộc');
+    error.status = 400;
+    throw error;
+  }
+
+  // Tìm OTP record
+  const otpRecord = await Otp.findOne({
+    where: {
+      email,
+      type: 'registration',
+      is_used: false
+    },
+    order: [['created_at', 'DESC']]
+  });
+
+  if (!otpRecord) {
+    const error = new Error('Không tìm thấy mã OTP. Vui lòng bắt đầu lại quá trình đăng ký');
+    error.status = 404;
+    throw error;
+  }
+
+  // Kiểm tra thời gian hết hạn
+  if (new Date() > otpRecord.expires_at) {
+    const error = new Error('Mã OTP đã hết hạn. Vui lòng yêu cầu mã mới');
+    error.status = 400;
+    throw error;
+  }
+
+  // Kiểm tra số lần thử
+  if (otpRecord.attempts >= 3) {
+    const error = new Error('Đã nhập sai mã OTP quá nhiều lần. Vui lòng yêu cầu mã mới');
+    error.status = 400;
+    throw error;
+  }
+
+  // Kiểm tra mã OTP
+  if (otpRecord.code !== otp_code) {
+    await otpRecord.increment('attempts');
+    const error = new Error('Mã OTP không đúng');
+    error.status = 400;
+    throw error;
+  }
+
+  // Tạo session token để bước tiếp theo
+  const sessionToken = jwt.sign(
+    { 
+      email, 
+      otp_id: otpRecord.id, 
+      step: 'otp_verified' 
+    },
+    process.env.JWT_SECRET || 'dev_secret_key_change_me',
+    { expiresIn: '15m' }
+  );
+
+  return {
+    message: 'Mã OTP hợp lệ. Vui lòng nhập thông tin để hoàn tất đăng ký',
+    email,
+    session_token: sessionToken
+  };
+}
+
+// Bước 3: Hoàn tất đăng ký
+async function completeRegistration(userData, sessionToken) {
+  const { full_name, phone, address, role = 'customer', banking_info } = userData;
+
+  if (!full_name || !phone) {
+    const error = new Error('Họ tên và số điện thoại là bắt buộc');
+    error.status = 400;
+    throw error;
+  }
+
+  // Xác thực session token
+  let decoded;
+  try {
+    decoded = jwt.verify(sessionToken, process.env.JWT_SECRET || 'dev_secret_key_change_me');
+  } catch (error) {
+    const err = new Error('Session không hợp lệ hoặc đã hết hạn');
+    err.status = 401;
+    throw err;
+  }
+
+  if (decoded.step !== 'otp_verified') {
+    const error = new Error('Session không hợp lệ');
+    error.status = 401;
+    throw error;
+  }
+
+  // Lấy OTP record
+  const otpRecord = await Otp.findByPk(decoded.otp_id);
+  if (!otpRecord || otpRecord.is_used) {
+    const error = new Error('OTP không hợp lệ hoặc đã được sử dụng');
+    error.status = 400;
+    throw error;
+  }
+
+  // Lấy password hash từ metadata
+  let metadata = otpRecord.metadata || {};
+  if (typeof metadata === 'string') {
+    try {
+      metadata = JSON.parse(metadata);
+    } catch (error) {
+      console.error('Error parsing metadata:', error);
+      metadata = {};
+    }
+  }
+
+  const password_hash = metadata.password_hash;
+  if (!password_hash) {
+    const error = new Error('Thông tin đăng ký không hợp lệ');
+    error.status = 400;
+    throw error;
+  }
+
   // Tạo user mới
   const user = await User.create({
-    email,
-    password_hash,
-    full_name,
-    full_name_normalized: full_name ? normalizeName(full_name) : null,
-    phone,
-    role,
+    email: decoded.email,
+    password_hash: password_hash,
+    full_name: full_name,
+    full_name_normalized: normalizeName(full_name),
+    phone: phone,
+    address: address,
+    role: role,
+    banking_info: banking_info,
     provider: 'local'
   });
+
+  // Đánh dấu OTP đã sử dụng
+  await otpRecord.update({ is_used: true });
+
+  // Gửi email chào mừng
+  await sendRegistrationSuccessEmail(decoded.email, full_name);
 
   const token = generateToken(user);
   
@@ -64,7 +271,10 @@ async function registerUser(userData) {
       id: user.id,
       email: user.email,
       full_name: user.full_name,
-      role: user.role
+      role: user.role,
+      phone: user.phone,
+      address: user.address,
+      banking_info: user.banking_info
     },
     token
   };
@@ -78,29 +288,25 @@ async function loginUser(email, password) {
     throw error;
   }
 
-  const user = await User.findOne({ 
-    where: { 
-      email,
-      provider: 'local',
-      isDeleted: false 
-    } 
-  });
-  
+  // Tìm user
+  const user = await User.findOne({ where: { email, provider: 'local' } });
   if (!user) {
-    const error = new Error('Email hoặc password không đúng');
+    const error = new Error('Email hoặc mật khẩu không đúng');
     error.status = 401;
     throw error;
   }
 
-  if (user.status === 'disabled') {
-    const error = new Error('Tài khoản đã bị khóa');
-    error.status = 403;
+  // Kiểm tra trạng thái user
+  if (user.isDeleted || user.status === 'disabled') {
+    const error = new Error('Tài khoản đã bị vô hiệu hóa');
+    error.status = 401;
     throw error;
   }
 
-  const isPasswordValid = await bcrypt.compare(password, user.password_hash);
-  if (!isPasswordValid) {
-    const error = new Error('Email hoặc password không đúng');
+  // Kiểm tra password
+  const isValidPassword = await bcrypt.compare(password, user.password_hash);
+  if (!isValidPassword) {
+    const error = new Error('Email hoặc mật khẩu không đúng');
     error.status = 401;
     throw error;
   }
@@ -114,66 +320,49 @@ async function loginUser(email, password) {
       email: user.email,
       full_name: user.full_name,
       role: user.role,
+      phone: user.phone,
+      address: user.address,
+      banking_info: user.banking_info,
       avatar_url: user.avatar_url
     },
     token
   };
 }
 
-// Tìm hoặc tạo user từ OAuth (Google/Facebook)
-async function findOrCreateOAuthUser(profile, provider) {
-  const { id: provider_id, emails, displayName, photos } = profile;
-  const email = emails && emails[0] ? emails[0].value : null;
+// Cập nhật thông tin user
+async function updateUserProfile(userId, updateData) {
+  const { full_name, phone, address, banking_info } = updateData;
   
-  if (!email) {
-    const error = new Error('Không thể lấy email từ tài khoản OAuth');
-    error.status = 400;
+  const user = await User.findByPk(userId);
+  if (!user) {
+    const error = new Error('Không tìm thấy user');
+    error.status = 404;
     throw error;
   }
 
-  // Tìm user theo provider_id hoặc email
-  const { Op } = require('sequelize');
-  let user = await User.findOne({
-    where: {
-      [Op.or]: [
-        { provider_id, provider },
-        { email, provider }
-      ]
-    }
-  });
+  // Cập nhật thông tin
+  if (full_name) user.full_name = full_name;
+  if (phone) user.phone = phone;
+  if (address !== undefined) user.address = address;
+  if (banking_info !== undefined) user.banking_info = banking_info;
 
-  if (user) {
-    // Cập nhật thông tin nếu cần
-    if (!user.provider_id) {
-      user.provider_id = provider_id;
-      user.provider = provider;
-      await user.save();
-    }
-  } else {
-    // Tạo user mới
-    user = await User.create({
-      email,
-      provider_id,
-      provider,
-      full_name: displayName,
-      full_name_normalized: displayName ? normalizeName(displayName) : null,
-      avatar_url: photos && photos[0] ? photos[0].value : null,
-      role: 'customer'
-    });
+  if (full_name) {
+    user.full_name_normalized = normalizeName(full_name);
   }
 
-  const token = generateToken(user);
-  
+  await user.save();
+
   return {
-    message: 'Đăng nhập thành công',
+    message: 'Cập nhật thông tin thành công',
     user: {
       id: user.id,
       email: user.email,
       full_name: user.full_name,
       role: user.role,
-      avatar_url: user.avatar_url
-    },
-    token
+      phone: user.phone,
+      address: user.address,
+      banking_info: user.banking_info
+    }
   };
 }
 
@@ -195,11 +384,12 @@ async function getUserFromToken(token) {
 }
 
 module.exports = {
-  registerUser,
+  sendRegistrationOTPCode,
+  resendRegistrationOTP,
+  verifyOTPCode,
+  completeRegistration,
   loginUser,
-  findOrCreateOAuthUser,
+  updateUserProfile,
   getUserFromToken,
   generateToken
 };
-
-

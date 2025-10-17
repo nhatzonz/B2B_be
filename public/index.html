@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B2B Shop - Test Đăng Ký</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo h1 {
+            color: #333;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .logo p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .step {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .step-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ddd;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+        }
+
+        .step-dot.active {
+            background: #667eea;
+        }
+
+        .step-dot.completed {
+            background: #28a745;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        .form-group textarea {
+            min-height: 80px;
+        }
+
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .otp-input {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .otp-input input {
+            width: 50px;
+            height: 50px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .back-btn {
+            background: #6c757d;
+            margin-right: 10px;
+        }
+
+        .resend-btn {
+            background: #17a2b8;
+            margin-top: 10px;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <h1>🛍️ B2B Shop</h1>
+            <p>Test Đăng Ký Tài Khoản</p>
+            
+            <!-- Navigation Links -->
+            <div style="margin-top: 15px;">
+                <a href="/login.html" style="display: inline-block; background: #28a745; color: white; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: 500; transition: all 0.3s ease; font-size: 14px; margin-right: 10px;">
+                    🔐 Test Đăng Nhập
+                </a>
+            </div>
+        </div>
+        
+        <div style="background: #e3f2fd; padding: 15px; border-radius: 10px; margin-bottom: 20px; border-left: 4px solid #2196f3;">
+            <p style="margin: 0; color: #1976d2; font-size: 14px;">
+                <strong>💡 Hướng dẫn:</strong> Mở Developer Console (F12) để xem logs chi tiết các API calls từ Frontend
+            </p>
+        </div>
+
+        <!-- Step Indicator -->
+        <div class="step-indicator">
+            <div class="step-dot active" id="step1-dot"></div>
+            <div class="step-dot" id="step2-dot"></div>
+            <div class="step-dot" id="step3-dot"></div>
+        </div>
+
+        <!-- Step 1: Email & Password -->
+        <div class="step active" id="step1">
+            <h2 style="text-align: center; margin-bottom: 30px; color: #333;">Bước 1: Thông tin cơ bản</h2>
+            
+            <div id="message1"></div>
+            
+            <form id="form1">
+                <div class="form-group">
+                    <label for="email">Email *</label>
+                    <input type="email" id="email" name="email" required placeholder="Nhập email của bạn">
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Mật khẩu *</label>
+                    <input type="password" id="password" name="password" required placeholder="Nhập mật khẩu">
+                </div>
+                
+                <button type="submit" class="btn" id="btn1">
+                    Gửi mã xác thực
+                </button>
+            </form>
+        </div>
+
+        <!-- Step 2: OTP Verification -->
+        <div class="step" id="step2">
+            <h2 style="text-align: center; margin-bottom: 30px; color: #333;">Bước 2: Xác thực OTP</h2>
+            
+            <div id="message2"></div>
+            
+            <div style="text-align: center; margin-bottom: 20px;">
+                <p>Mã xác thực đã được gửi đến email:</p>
+                <strong id="email-display"></strong>
+            </div>
+            
+            <form id="form2">
+                <div class="form-group">
+                    <label for="otp">Mã xác thực (6 số) *</label>
+                    <div class="otp-input">
+                        <input type="text" maxlength="1" class="otp-digit" data-index="0">
+                        <input type="text" maxlength="1" class="otp-digit" data-index="1">
+                        <input type="text" maxlength="1" class="otp-digit" data-index="2">
+                        <input type="text" maxlength="1" class="otp-digit" data-index="3">
+                        <input type="text" maxlength="1" class="otp-digit" data-index="4">
+                        <input type="text" maxlength="1" class="otp-digit" data-index="5">
+                    </div>
+                    <input type="hidden" id="otp" name="otp">
+                </div>
+                
+                <button type="submit" class="btn" id="btn2">
+                    Xác thực OTP
+                </button>
+                
+                <button type="button" class="btn resend-btn" id="resend-btn">
+                    Gửi lại mã
+                </button>
+            </form>
+        </div>
+
+        <!-- Step 3: Complete Registration -->
+        <div class="step" id="step3">
+            <h2 style="text-align: center; margin-bottom: 30px; color: #333;">Bước 3: Thông tin bổ sung</h2>
+            
+            <div id="message3"></div>
+            
+            <form id="form3">
+                <!-- Thông tin cá nhân -->
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                    <h3 style="color: #333; margin-bottom: 15px; font-size: 18px;">📋 Thông tin cá nhân</h3>
+                    
+                    <div class="form-group">
+                        <label for="full_name">Họ và tên *</label>
+                        <input type="text" id="full_name" name="full_name" required placeholder="Nhập họ và tên đầy đủ">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="phone">Số điện thoại *</label>
+                        <input type="tel" id="phone" name="phone" required placeholder="Nhập số điện thoại (VD: 0123456789)">
+                    </div>
+                    
+                    
+                </div>
+
+                <!-- Thông tin vai trò -->
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                    <h3 style="color: #333; margin-bottom: 15px; font-size: 18px;">👤 Vai trò</h3>
+                    
+                    <div class="form-group">
+                        <label for="role">Vai trò *</label>
+                        <select id="role" name="role" required style="width: 100%; padding: 15px; border: 2px solid #e1e5e9; border-radius: 10px; font-size: 16px;">
+                            <option value="">-- Chọn vai trò --</option>
+                            <option value="customer">Khách hàng</option>
+                            <option value="supplier">Nhà cung cấp</option>
+                        </select>
+                    </div>
+                </div>
+
+            
+                
+                <button type="submit" class="btn" id="btn3">
+                    Hoàn tất đăng ký
+                </button>
+            </form>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Đang xử lý...</p>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentStep = 1;
+        let userEmail = '';
+        let sessionToken = '';
+        
+        // Khởi tạo sessionToken từ localStorage khi trang load
+        document.addEventListener('DOMContentLoaded', function() {
+            sessionToken = localStorage.getItem('session_token');
+            if (sessionToken) {
+                console.log('🔄 Restored sessionToken from localStorage:', sessionToken);
+            }
+        });
+
+        // API Base URL
+        const API_BASE = 'http://localhost:5002/api/users';
+
+        // Frontend logging function
+        function logApiCall(method, url, data = null, response = null, status = null) {
+            const timestamp = new Date().toLocaleTimeString();
+            console.log(`🌐 [${timestamp}] Frontend API Call: ${method} ${url}`);
+            
+            if (data) {
+                console.log(`📤 Request Data:`, data);
+            }
+            
+            if (response) {
+                console.log(`📥 Response [${status}]:`, response);
+            }
+            
+            console.log('─'.repeat(50));
+        }
+
+        // DOM Elements
+        const steps = document.querySelectorAll('.step');
+        const stepDots = document.querySelectorAll('.step-dot');
+        const forms = document.querySelectorAll('form');
+        const messages = document.querySelectorAll('[id^="message"]');
+        const loading = document.getElementById('loading');
+
+        // Initialize
+        function initialize() {
+            setupEventListeners();
+            setupOTPInputs();
+            checkExistingAuth();
+        }
+        
+        // Khởi tạo khi DOM ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initialize);
+        } else {
+            initialize();
+        }
+
+        function setupEventListeners() {
+            // Form submissions
+            document.getElementById('form1').addEventListener('submit', handleStep1);
+            document.getElementById('form2').addEventListener('submit', handleStep2);
+            document.getElementById('form3').addEventListener('submit', handleStep3);
+            
+            // Resend button
+            document.getElementById('resend-btn').addEventListener('click', handleResend);
+        }
+
+        function checkExistingAuth() {
+            const token = localStorage.getItem('token');
+            const user = localStorage.getItem('user');
+            
+            if (token && user) {
+                const userData = JSON.parse(user);
+                showMessage(1, `
+                    <div style="background: #d4edda; color: #155724; padding: 15px; border-radius: 10px; border: 1px solid #c3e6cb;">
+                        <h3>✅ Bạn đã đăng nhập!</h3>
+                        <p>Chào mừng <strong>${userData.full_name}</strong>!</p>
+                        <p>Email: ${userData.email}</p>
+                        <p>Vai trò: ${userData.role}</p>
+                        <p style="margin-top: 10px;">
+                            <a href="/login.html" style="color: #155724; text-decoration: underline;">🔐 Quản lý tài khoản</a> | 
+                            <a href="#" onclick="logout()" style="color: #721c24; text-decoration: underline;">🚪 Đăng xuất</a>
+                        </p>
+                    </div>
+                `, 'success');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            location.reload();
+        }
+
+        function setupOTPInputs() {
+            const otpInputs = document.querySelectorAll('.otp-digit');
+            
+            otpInputs.forEach((input, index) => {
+                input.addEventListener('input', function(e) {
+                    const value = e.target.value;
+                    
+                    // Only allow numbers
+                    if (!/^\d$/.test(value)) {
+                        e.target.value = '';
+                        return;
+                    }
+                    
+                    // Move to next input
+                    if (value && index < otpInputs.length - 1) {
+                        otpInputs[index + 1].focus();
+                    }
+                    
+                    // Update hidden input
+                    updateOTPValue();
+                });
+                
+                input.addEventListener('keydown', function(e) {
+                    // Handle backspace
+                    if (e.key === 'Backspace' && !e.target.value && index > 0) {
+                        otpInputs[index - 1].focus();
+                    }
+                });
+            });
+        }
+
+        function updateOTPValue() {
+            const otpInputs = document.querySelectorAll('.otp-digit');
+            const otpValue = Array.from(otpInputs).map(input => input.value).join('');
+            document.getElementById('otp').value = otpValue;
+        }
+
+        function showStep(step) {
+            // Hide all steps
+            steps.forEach(s => s.classList.remove('active'));
+            stepDots.forEach(d => d.classList.remove('active', 'completed'));
+            
+            // Show current step
+            document.getElementById(`step${step}`).classList.add('active');
+            
+            // Update step indicators
+            for (let i = 1; i < step; i++) {
+                document.getElementById(`step${i}-dot`).classList.add('completed');
+            }
+            document.getElementById(`step${step}-dot`).classList.add('active');
+            
+            currentStep = step;
+        }
+
+        function showMessage(step, message, type = 'info') {
+            const messageEl = document.getElementById(`message${step}`);
+            messageEl.innerHTML = `<div class="message ${type}">${message}</div>`;
+        }
+
+        function showLoading(show = true) {
+            loading.style.display = show ? 'block' : 'none';
+        }
+
+        async function handleStep1(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const data = {
+                email: formData.get('email'),
+                password: formData.get('password')
+            };
+            
+            userEmail = data.email;
+            
+            try {
+                showLoading(true);
+                showMessage(1, 'Đang gửi mã xác thực...', 'info');
+                
+                // Log API call
+                logApiCall('POST', `${API_BASE}/send-otp`, data);
+                
+                const response = await fetch(`${API_BASE}/send-otp`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                // Log response
+                logApiCall('POST', `${API_BASE}/send-otp`, null, result, response.status);
+                
+                if (response.ok) {
+                    showMessage(1, result.message, 'success');
+                    document.getElementById('email-display').textContent = userEmail;
+                    showStep(2);
+                } else {
+                    showMessage(1, result.message, 'error');
+                }
+            } catch (error) {
+                console.error('❌ API Error:', error);
+                showMessage(1, 'Lỗi kết nối: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function handleStep2(e) {
+            e.preventDefault();
+            
+            const otpValue = document.getElementById('otp').value;
+            
+            if (otpValue.length !== 6) {
+                showMessage(2, 'Vui lòng nhập đầy đủ 6 số OTP', 'error');
+                return;
+            }
+            
+            const requestData = {
+                email: userEmail,
+                otp_code: otpValue
+            };
+            
+            try {
+                showLoading(true);
+                showMessage(2, 'Đang xác thực OTP...', 'info');
+                
+                // Log API call
+                logApiCall('POST', `${API_BASE}/verify-otp`, requestData);
+                
+                const response = await fetch(`${API_BASE}/verify-otp`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                const result = await response.json();
+                
+                // Log response
+                logApiCall('POST', `${API_BASE}/verify-otp`, null, result, response.status);
+                
+                if (response.ok) {
+                    sessionToken = result.session_token;
+                    localStorage.setItem('session_token', sessionToken);
+                    console.log('✅ Session token saved:', sessionToken);
+                    showMessage(2, result.message, 'success');
+                    showStep(3);
+                } else {
+                    showMessage(2, result.message, 'error');
+                }
+            } catch (error) {
+                console.error('❌ API Error:', error);
+                showMessage(2, 'Lỗi kết nối: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function handleStep3(e) {
+            e.preventDefault();
+            
+            // Lấy session_token từ localStorage
+            const storedSessionToken = localStorage.getItem('session_token');
+            console.log('🔍 Debug - Stored session token:', storedSessionToken);
+            
+            // Kiểm tra session_token có tồn tại không
+            if (!storedSessionToken) {
+                showMessage(3, 'Lỗi: Không tìm thấy session token. Vui lòng bắt đầu lại quá trình đăng ký.', 'error');
+                return;
+            }
+            
+            const formData = new FormData(e.target);
+            const data = {
+                session_token: storedSessionToken,
+                full_name: formData.get('full_name'),
+                phone: formData.get('phone'),
+                role: formData.get('role'),
+            };
+            
+            console.log('🔍 Debug - Using stored session token:', storedSessionToken);
+            console.log('🔍 Debug - data:', data);
+            
+            try {
+                showLoading(true);
+                showMessage(3, 'Đang hoàn tất đăng ký...', 'info');
+                
+                // Log API call
+                logApiCall('POST', `${API_BASE}/complete-registration`, data);
+                
+                const response = await fetch(`${API_BASE}/complete-registration`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                // Log response
+                logApiCall('POST', `${API_BASE}/complete-registration`, null, result, response.status);
+                
+                if (response.ok) {
+                    showMessage(3, `
+                        <h3>🎉 Đăng ký thành công!</h3>
+                        <p>Chào mừng <strong>${result.user.full_name}</strong> đến với B2B Shop!</p>
+                        <p>Email: ${result.user.email}</p>
+                        <p>Vai trò: ${result.user.role}</p>
+                        <p>Token đã được lưu vào localStorage</p>
+                    `, 'success');
+                    
+                    // Save token
+                    localStorage.setItem('token', result.token);
+                    localStorage.setItem('user', JSON.stringify(result.user));
+                    
+                    // Disable form
+                    e.target.querySelector('button').disabled = true;
+                } else {
+                    showMessage(3, result.message, 'error');
+                }
+            } catch (error) {
+                console.error('❌ API Error:', error);
+                showMessage(3, 'Lỗi kết nối: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function handleResend() {
+            const requestData = { email: userEmail };
+            
+            try {
+                showLoading(true);
+                showMessage(2, 'Đang gửi lại mã xác thực...', 'info');
+                
+                // Log API call
+                logApiCall('POST', `${API_BASE}/resend-otp`, requestData);
+                
+                const response = await fetch(`${API_BASE}/resend-otp`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                const result = await response.json();
+                
+                // Log response
+                logApiCall('POST', `${API_BASE}/resend-otp`, null, result, response.status);
+                
+                if (response.ok) {
+                    showMessage(2, result.message, 'success');
+                } else {
+                    showMessage(2, result.message, 'error');
+                }
+            } catch (error) {
+                console.error('❌ API Error:', error);
+                showMessage(2, 'Lỗi kết nối: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+    </script>
+</body>
+</html>

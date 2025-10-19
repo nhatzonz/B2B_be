@@ -24,6 +24,7 @@ db.sequelize = sequelize;
 
 db.User = require('./user')(sequelize);
 db.Otp = require('./otp')(sequelize);
+db.Shop = require('./shop') (sequelize)
 
 Object.keys(db).forEach((modelName) => {
   if (db[modelName] && typeof db[modelName].associate === 'function') {

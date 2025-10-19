@@ -40,7 +40,7 @@ async function verifyOTP(req, res) {
 // Bước 3: Hoàn tất đăng ký
 async function completeRegistration(req, res) {
   try {
-    const { session_token, full_name, phone, address, role, banking_info } = req.body;
+    const { session_token, full_name, phone, address, role, shop_name, shop_description } = req.body;
     
     if (!session_token || !full_name || !phone) {
       if(!session_token) {
@@ -55,7 +55,7 @@ async function completeRegistration(req, res) {
       return res.status(400).json({ message: 'Thiếu thông tin bắt buộc' });
     }
 
-    const userData = { full_name, phone, address, role, banking_info };
+    const userData = { full_name, phone, address, role, shop_name, shop_description };
     const result = await userService.completeRegistration(userData, session_token);
     res.status(201).json(result);
   } catch (error) {

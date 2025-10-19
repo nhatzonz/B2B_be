@@ -64,6 +64,7 @@ module.exports = (sequelize) => {
     isDeleted: {
       type: DataTypes.BOOLEAN,
       defaultValue: false,
+      field: 'isDeleted'
     },
     deleted_at: {
       type: DataTypes.DATE,
@@ -72,6 +73,8 @@ module.exports = (sequelize) => {
   }, {
     tableName: 'users',
     timestamps: true,
+    freezeTableName: true, // ❗Không cho Sequelize đổi tên
+    underscored: true,
     createdAt: 'created_at',
     updatedAt: 'updated_at',
   });

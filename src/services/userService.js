@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const { User, Otp } = require('../models');
+const {createShop} = require('./shopService');
 const jwt = require('jsonwebtoken');
 const { generateOTP, sendRegistrationOTP, sendRegistrationSuccessEmail } = require('./emailService');
 
@@ -194,7 +195,7 @@ async function verifyOTPCode(email, otp_code) {
 
 // Bước 3: Hoàn tất đăng ký
 async function completeRegistration(userData, sessionToken) {
-  const { full_name, phone, address, role = 'customer', banking_info } = userData;
+  const { full_name, phone, address, role = 'customer', shop_name, shop_description } = userData;
 
   if (!full_name || !phone) {
     const error = new Error('Họ tên và số điện thoại là bắt buộc');
@@ -253,9 +254,12 @@ async function completeRegistration(userData, sessionToken) {
     phone: phone,
     address: address,
     role: role,
-    banking_info: banking_info,
     provider: 'local'
   });
+  let shopResult = null;
+  if(user.role === 'supplier') {
+     shopResult = await createShop(user.id, shop_name || user.full_name, shop_description);
+  }
 
   // Đánh dấu OTP đã sử dụng
   await otpRecord.update({ is_used: true });
@@ -276,6 +280,7 @@ async function completeRegistration(userData, sessionToken) {
       address: user.address,
       banking_info: user.banking_info
     },
+    shop: shopResult ? shopResult.data : null,
     token
   };
 }
